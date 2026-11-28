@@ -124,7 +124,7 @@ code{background:var(--panel);border:1px solid var(--line);border-radius:5px;padd
   <section id="scaling">
     <h2>擴展性與檔案格式 <small id="scaling-size"></small></h2>
     <p class="sub">同一個分析（全量掃描 + 每小時流量、城市排行、年齡 × 性別彙總），分別用 1、2、4、8、16 核跑在 CSV 和 Parquet 上，再用單機 pandas 當對照組。</p>
-    <details class="clip"><summary><span class="t">看這個實驗實際跑一次</span><span class="d">1:30 · 12 次執行（約 22 分鐘），等待的部分加速播放</span></summary>
+    <details class="clip" open><summary><span class="t">看這個實驗實際跑一次</span><span class="d">1:30 · 12 次執行（約 22 分鐘），等待的部分加速播放</span></summary>
       <div class="video"><video controls muted playsinline preload="none" poster="clips/scaling.jpg" src="clips/scaling.mp4"></video></div></details>
     <div class="charts">
       <div class="chartbox"><h4>執行時間（秒，越短越好）</h4><div class="cv"><canvas id="sc1"></canvas></div></div>
@@ -138,7 +138,7 @@ code{background:var(--panel);border:1px solid var(--line);border-radius:5px;padd
     <h2>CPU vs GPU（RAPIDS） <small>GB10 不在官方支援清單上</small></h2>
     <p class="sub">同一個 Spark session 先用 CPU、再切到 GB10 GPU 跑同樣 4 個查詢。用三種方式證明 GPU 真的在算：
       最終執行計畫裡的 <code>Gpu*</code> 運算子、<code>nvidia-smi</code> 使用率、和 CPU 答案逐列比對。</p>
-    <details class="clip"><summary><span class="t">看這個實驗實際跑一次</span><span class="d">1:41 · CPU 與 GPU 各跑一輪，右上角是即時 GPU 使用率，等待的部分加速播放</span></summary>
+    <details class="clip" open><summary><span class="t">看這個實驗實際跑一次</span><span class="d">1:41 · CPU 與 GPU 各跑一輪，右上角是即時 GPU 使用率，等待的部分加速播放</span></summary>
       <div class="video"><video controls muted playsinline preload="none" poster="clips/gpu.jpg" src="clips/gpu.mp4"></video></div></details>
     <div id="gpu-take"></div><div id="gpu-out" class="loading">載入中…</div>
   </section>
@@ -147,7 +147,7 @@ code{background:var(--panel);border:1px solid var(--line);border-radius:5px;padd
     <h2>串流：Watermark 與遲到資料 <small>Kafka + Structured Streaming</small></h2>
     <p class="sub">同一個 Kafka topic 同時給 3 個串流查詢讀，只差在 watermark（0 / 10 / 60 秒）。job 自己送出事件、其中 30% 故意遲到 3–50 秒；
       因為知道送了什麼，可以把每個查詢的輸出和真實筆數比對。</p>
-    <details class="clip"><summary><span class="t">看這個實驗實際跑一次</span><span class="d">1:29 · 60 秒的串流實驗，等待的部分加速播放</span></summary>
+    <details class="clip" open><summary><span class="t">看這個實驗實際跑一次</span><span class="d">1:29 · 60 秒的串流實驗，等待的部分加速播放</span></summary>
       <div class="video"><video controls muted playsinline preload="none" poster="clips/watermark.jpg" src="clips/watermark.mp4"></video></div></details>
     <div id="wm-take"></div><div id="wm-out" class="loading">載入中…</div>
   </section>
@@ -156,7 +156,7 @@ code{background:var(--panel);border:1px solid var(--line);border-radius:5px;padd
     <h2>Delta Lake <small>MERGE、時間旅行、Data skipping、VACUUM</small></h2>
     <p class="sub">把 3,867 萬筆資料轉成 Delta 表，依序做：MERGE（一個 commit 同時更新 / 新增 / 刪除）、故意下一個忘了 WHERE 的 UPDATE、
       用時間旅行找出錯的版本再 RESTORE、OPTIMIZE ZORDER 比較要讀的檔案數、最後 VACUUM。</p>
-    <details class="clip"><summary><span class="t">看這個實驗實際跑一次</span><span class="d">1:40 · 從寫入到 VACUUM 約 6.5 分鐘，等待的部分加速播放</span></summary>
+    <details class="clip" open><summary><span class="t">看這個實驗實際跑一次</span><span class="d">1:40 · 從寫入到 VACUUM 約 6.5 分鐘，等待的部分加速播放</span></summary>
       <div class="video"><video controls muted playsinline preload="none" poster="clips/delta.jpg" src="clips/delta.mp4"></video></div></details>
     <div id="delta-take"></div><div id="delta-out" class="loading">載入中…</div>
   </section>
@@ -256,8 +256,8 @@ fetch("data/showcase.json").then(r=>r.json()).then(D=>{
     ["×"+fmt(bn.cpu[bn.formats.indexOf("csv")]/bn.gpu[bn.formats.indexOf("csv")]),"GPU 對 CPU（CSV，RAPIDS）"],
     [D.counts.jobs,"個可從瀏覽器執行的練習"]].map(([v,l])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
 }).catch(e=>{document.querySelectorAll(".loading").forEach(x=>x.textContent="資料載入失敗："+e)});
-document.querySelectorAll("details.clip").forEach(d=>d.addEventListener("toggle",()=>{const v=d.querySelector("video");
-  if(d.open)v.play().catch(()=>{});else v.pause()}));
+// clips start open (poster + play button, nothing downloaded until play); collapsing one pauses it
+document.querySelectorAll("details.clip").forEach(d=>d.addEventListener("toggle",()=>{if(!d.open)d.querySelector("video").pause()}));
 </script>
 </body>
 </html>
