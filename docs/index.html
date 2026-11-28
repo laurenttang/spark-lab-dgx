@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spark Lab on DGX Spark</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%9A%A1%3C/text%3E%3C/svg%3E">
+<meta name="description" content="把 2020 年的 Spark 課程搬到 Spark 4.1 + Kafka 4.3，整套跑在 NVIDIA DGX Spark 的 Docker 上：擴展性、檔案格式、GPU 加速、串流 watermark、Delta Lake 的實測結果。">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#1d2330;--muted:#5f6b7d;--line:#e4e7ec;--accent:#e25a1c;--accent-ink:#fff;
+--code:#0f172a;--code-ink:#e2e8f0;--s1:#e25a1c;--s2:#2f6fdb;--s3:#16a085;--s4:#8e44ad;--s5:#d4a017;--s6:#c0392b}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1218;--panel:#171b23;--ink:#e6e9ef;--muted:#98a2b3;--line:#2a303b;--code:#0b0e13}}
+:root[data-theme="dark"]{--bg:#0f1218;--panel:#171b23;--ink:#e6e9ef;--muted:#98a2b3;--line:#2a303b;--code:#0b0e13}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Noto Sans TC","PingFang TC",sans-serif}
+a{color:var(--accent)}
+.wrap{max-width:1080px;margin:auto;padding:0 16px}
+header.top{border-bottom:1px solid var(--line);background:var(--panel)}
+header.top .wrap{display:flex;align-items:center;gap:16px;padding-top:12px;padding-bottom:12px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:18px}.logo b{color:var(--accent)}
+nav{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;flex:1}nav a{color:var(--muted);text-decoration:none}nav a:hover{color:var(--ink)}
+.btn{display:inline-block;background:var(--accent);color:var(--accent-ink);text-decoration:none;font-weight:700;border-radius:8px;padding:8px 16px;font-size:14px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.hero{padding:44px 0 20px}
+.hero h1{font-size:clamp(28px,4.5vw,42px);line-height:1.2;margin:0 0 12px;letter-spacing:-.5px}
+.hero p.lead{font-size:18px;color:var(--muted);max-width:760px;margin:0 0 20px}
+.hero .actions{display:flex;gap:10px;flex-wrap:wrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:28px 0 8px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi .v{font-size:28px;font-weight:800;letter-spacing:-.5px}.kpi .l{color:var(--muted);font-size:14px}
+section{padding:36px 0;border-top:1px solid var(--line)}
+section h2{font-size:26px;margin:0 0 6px;letter-spacing:-.3px}
+section h2 small{font-size:14px;color:var(--muted);font-weight:500;margin-left:8px}
+.sub{color:var(--muted);margin:0 0 18px;max-width:820px}
+.video{background:#000;border-radius:12px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/10}
+.video video{width:100%;height:100%;display:block}
+.arch{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.box h4{margin:0 0 4px;font-size:15px}.box p{margin:0;color:var(--muted);font-size:14px}
+.takeaway{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:12px 16px;margin:14px 0}
+.takeaway b{color:var(--ink)}
+.metrics{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:14px 0}
+.metric{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel)}
+.metric .v{font-size:21px;font-weight:800;word-break:break-word}.metric .l{font-size:13px;color:var(--muted)}
+.charts{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:14px;margin:12px 0}
+@media (max-width:640px){.charts{grid-template-columns:1fr}}
+.chartbox{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel);min-width:0}
+.chartbox h4{margin:0 0 6px;font-size:14px}.cv{position:relative;height:300px}
+.notes{border-left:3px solid var(--line);padding:2px 12px;margin:8px 0;color:var(--muted);font-size:14px}
+details{margin:12px 0;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+details summary{cursor:pointer;font-weight:600}
+.tbl{overflow:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:13.5px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.tbl h4{margin:6px 0;font-size:14px}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.steps span{font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.list .box p{font-size:14.5px}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--muted);font-size:14px}
+code{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:0 5px;font-size:.9em}
+.loading{color:var(--muted)}
+#scaling-table table{min-width:680px}#scaling-table td{white-space:nowrap}
+@media (max-width:640px){
+  header.top .wrap{gap:8px 12px}
+  nav{order:3;flex-basis:100%;flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;padding-bottom:2px}
+  .hero{padding-top:28px}.hero p.lead{font-size:16px}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="logo"><b>⚡</b> Spark Lab on DGX Spark</div>
+  <nav><a href="#video">操作影片</a><a href="#scaling">擴展性</a><a href="#gpu">GPU</a><a href="#streaming">串流</a><a href="#delta">Delta Lake</a><a href="#notes">工程筆記</a></nav>
+  <a class="btn ghost" href="https://github.com/laurenttang/spark-lab-dgx">GitHub</a>
+</div></header>
+
+<div class="wrap">
+  <div class="hero">
+    <h1>把一套 2020 年的 Spark 課程，<br>重建在 NVIDIA DGX Spark 上</h1>
+    <p class="lead">原本是 Spark 2.4 + Hadoop + Hive + Kafka 0.10 的課程。我把所有練習移植到
+      <b>Spark 4.1 + Kafka 4.3（KRaft）</b>，整套用 Docker 跑在 DGX Spark（GB10 Grace-Blackwell、aarch64）上，
+      從瀏覽器就能執行；再加上擴展性、檔案格式、<b>GPU 加速</b>、串流 watermark、<b>Delta Lake</b> 的實驗，用數千萬筆資料實測。</p>
+    <div class="actions"><a class="btn" href="#video">看 2 分鐘操作影片</a><a class="btn ghost" href="https://github.com/laurenttang/spark-lab-dgx">原始碼與一鍵安裝</a></div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+
+  <section id="video">
+    <h2>操作影片</h2>
+    <p class="sub">網頁控制台：左邊選練習、按「執行」送到 Spark 叢集，右邊即時顯示進度和結果。</p>
+    <div class="video"><video controls preload="metadata" poster="img/poster.jpg" src="demo.mp4"></video></div>
+  </section>
+
+  <section id="arch">
+    <h2>架構</h2>
+    <p class="sub">全部是 Docker Compose 服務。主機不會重開，所以每個會長大的東西（log、事件紀錄、Kafka、checkpoint、執行紀錄）都設了上限。</p>
+    <div class="arch">
+      <div class="box"><h4>網頁控制台</h4><p>FastAPI + 原生 JS，job 佇列，用 spark-submit 送出；結果是統一的 JSON 報告（指標、圖表、表格）</p></div>
+      <div class="box"><h4>Spark 4.1.2 叢集</h4><p>1 master + 2 workers（各 8 核 / 10 GB），History Server，JupyterLab</p></div>
+      <div class="box"><h4>Kafka 4.3（KRaft）</h4><p>不需要 ZooKeeper；producer 產生點擊流與推文，Structured Streaming 消費再寫回 Kafka</p></div>
+      <div class="box"><h4>GB10 GPU</h4><p>RAPIDS Accelerator 26.10（cuda13-arm64），在控制台容器裡用 local 模式跑</p></div>
+    </div>
+    <details><summary>移植了哪些練習</summary>
+      <div class="list" style="margin-top:10px">
+        <div class="box"><h4>Spark 101（RDD）</h4><p>WordCount、每日平均溫度、Apache 存取日誌 + IP 定位、電影餘弦相似度</p></div>
+        <div class="box"><h4>Spark SQL / Hive</h4><p>倫敦犯罪分析、推文情緒 UDF、HiveQL（外部表、JOIN、broadcast join、CTAS、window function）</p></div>
+        <div class="box"><h4>MLlib</h4><p>鐵達尼號（LogisticRegression / RandomForest）、垃圾簡訊 TF-IDF pipeline、ALS 推薦、電商 log 性別預測 + KMeans</p></div>
+        <div class="box"><h4>期末專案</h4><p>Quadkey 區域查詢（prefix tree）、ETL 到 Parquet、性別 / 年齡層模型、<code>applyInPandas</code> 地點分群、儀表板</p></div>
+        <div class="box"><h4>串流</h4><p>DStream + Kafka 0.8 → Structured Streaming：每位訪客的滑動視窗、即時推文情緒排行</p></div>
+        <div class="box"><h4>進階主題</h4><p>Watermark 與遲到資料、Delta Lake（MERGE、時間旅行、data skipping、VACUUM）</p></div>
+      </div>
+    </details>
+  </section>
+
+  <section id="scaling">
+    <h2>擴展性與檔案格式 <small id="scaling-size"></small></h2>
+    <p class="sub">同一個分析（全量掃描 + 每小時流量、城市排行、年齡 × 性別彙總），分別用 1、2、4、8、16 核跑在 CSV 和 Parquet 上，再用單機 pandas 當對照組。</p>
+    <div class="charts">
+      <div class="chartbox"><h4>執行時間（秒，越短越好）</h4><div class="cv"><canvas id="sc1"></canvas></div></div>
+      <div class="chartbox"><h4>加速倍數（相對 CSV 1 核）</h4><div class="cv"><canvas id="sc2"></canvas></div></div>
+    </div>
+    <div id="scaling-take"></div>
+    <div class="tbl" id="scaling-table"></div>
+  </section>
+
+  <section id="gpu">
+    <h2>CPU vs GPU（RAPIDS） <small>GB10 不在官方支援清單上</small></h2>
+    <p class="sub">同一個 Spark session 先用 CPU、再切到 GB10 GPU 跑同樣 4 個查詢。用三種方式證明 GPU 真的在算：
+      最終執行計畫裡的 <code>Gpu*</code> 運算子、<code>nvidia-smi</code> 使用率、和 CPU 答案逐列比對。</p>
+    <div id="gpu-take"></div><div id="gpu-out" class="loading">載入中…</div>
+  </section>
+
+  <section id="streaming">
+    <h2>串流：Watermark 與遲到資料 <small>Kafka + Structured Streaming</small></h2>
+    <p class="sub">同一個 Kafka topic 同時給 3 個串流查詢讀，只差在 watermark（0 / 10 / 60 秒）。job 自己送出事件、其中 30% 故意遲到 3–50 秒；
+      因為知道送了什麼，可以把每個查詢的輸出和真實筆數比對。</p>
+    <div id="wm-take"></div><div id="wm-out" class="loading">載入中…</div>
+  </section>
+
+  <section id="delta">
+    <h2>Delta Lake <small>MERGE、時間旅行、Data skipping、VACUUM</small></h2>
+    <p class="sub">把 3,830 萬筆資料轉成 Delta 表，依序做：MERGE（一個 commit 同時更新 / 新增 / 刪除）、故意下一個忘了 WHERE 的 UPDATE、
+      用時間旅行找出錯的版本再 RESTORE、OPTIMIZE ZORDER 比較要讀的檔案數、最後 VACUUM。</p>
+    <div id="delta-take"></div><div id="delta-out" class="loading">載入中…</div>
+  </section>
+
+  <section id="notes">
+    <h2>工程筆記</h2>
+    <p class="sub">過程中踩到、而且值得記下來的事。完整的運維手冊（含驗證指令、設計取捨）在 repo 的 <code>platform/README.md</code>。</p>
+    <div class="list">
+      <div class="box"><h4>Cache 讓 Parquet 變慢</h4><p>沿用 CSV 的做法先 <code>.cache()</code>，結果建 cache 的成本比重讀需要的 5 欄還高。CSV 保留 cache、Parquet 直接讀：同樣 4 個查詢從 37 s 降到 12.5 s。</p></div>
+      <div class="box"><h4>GPU 不在支援清單也能用</h4><p>GB10 / sm_121 沒被列出，但 cuda13-arm64 jar 可以跑。要讓整個計畫上 GPU：調小 RMM pool（統一記憶體回報的「可用」很少）、session 時區改 UTC（台北時區解析 CSV 時間會退回 CPU）、cache 改用 ParquetCachedBatchSerializer。</p></div>
+      <div class="box"><h4>GPU 算錯了，但不報錯</h4><p>用模擬資料跑 GPU 時，答案比對抓到 CSV 結果不同：時間欄全部變成 null。原因是 RAPIDS 的 GPU CSV reader 不支援 <code>+08:00</code> 時區位移，<b>直接回傳 null、不退回 CPU</b>。<code>Gpu*</code> 運算子和使用率只能證明 GPU 在算，不能證明算對，所以一定要和 CPU 比對。修法：資料改用 UTC。</p></div>
+      <div class="box"><h4>Spark 回報的丟棄數不是事件數</h4><p><code>numRowsDroppedByWatermark</code> 算的是部分聚合後的列，遠小於實際少算的事件。要知道丟了多少，得像這個實驗一樣和真實筆數比對。</p></div>
+      <div class="box"><h4>VACUUM 之後 count() 還會成功</h4><p>Delta 直接用交易紀錄裡的筆數回答 <code>count()</code>，不開資料檔；真的去讀才會出現檔案不存在。不能用 count 判斷舊版本還在不在。</p></div>
+      <div class="box"><h4>OPTIMIZE 的「語法錯誤」</h4><p>真正原因是欄位名 <code>timestamp</code> 是 SQL 關鍵字，加反引號就好。另外預設把檔案合併到約 1 GB，這張表只剩 2 個檔、跳不掉什麼；示範時調成 32 MB。</p></div>
+      <div class="box"><h4>為一台不重開的主機設計</h4><p>Docker log 輪替、worker 工作目錄清理、executor log 滾動、Kafka segment 定時切換（保留期限才會生效）、checkpoint 清理、執行紀錄上限。</p></div>
+      <div class="box"><h4>從乾淨的 clone 測試安裝</h4><p>在運作中的環境旁邊另起一份（不同 compose project、不同 port）。抓到兩個開發機上永遠看不到的 bug：<code>pipefail</code> 下的 SIGPIPE、缺少 <code>spark-events</code> 目錄。</p></div>
+      <div class="box"><h4>移植</h4><p>DStream + spark-streaming-kafka-0-8 → Structured Streaming；ZooKeeper Kafka → KRaft；HDFS / YARN / Hive Metastore → Spark 內建 catalog，HiveQL 不用改。</p></div>
+    </div>
+  </section>
+</div>
+
+<footer><div class="wrap">
+  <p>這頁的數字全部來自 repo 附的<b>模擬資料</b>（和原課程資料相同 schema 與規模、由固定亂數種子產生），在 DGX Spark 上實際執行後匯出：<span id="when"></span>。
+    原課程資料不公開。資料來源與授權見 <a href="https://github.com/laurenttang/spark-lab-dgx/blob/main/NOTICE.md">NOTICE.md</a>。</p>
+  <p><a href="https://github.com/laurenttang/spark-lab-dgx">github.com/laurenttang/spark-lab-dgx</a></p>
+</div></footer>
+
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const PAL=()=>["--s1","--s2","--s3","--s4","--s5","--s6"].map(css);
+const fmt=(n,d=1)=>Number(n).toLocaleString(undefined,{maximumFractionDigits:d});
+let CHARTS=[];
+
+function chart(el,cfg){const ink=css("--muted"),grid=css("--line");
+  cfg.options=Object.assign({maintainAspectRatio:false,animation:{duration:300},plugins:{legend:{labels:{color:ink}}}},cfg.options||{});
+  if(cfg.type!=="doughnut"){const sc=cfg.options.scales||{};for(const a of ["x","y"]){sc[a]=Object.assign({ticks:{color:ink},grid:{color:grid}},sc[a]||{})}cfg.options.scales=sc}
+  CHARTS.push(new Chart(el,cfg))}
+
+/* generic report renderer: same JSON the lab console renders (metrics, notes, charts, tables) */
+function renderReport(box,res,{tablesOpen=false,hideNotes=false}={}){
+  const pal=PAL();let h="";
+  h+=`<div class="steps">${(res.steps||[]).map(s=>`<span>${esc(s.step)} <b>${s.seconds}s</b></span>`).join("")}</div>`;
+  h+=`<div class="metrics">${res.metrics.map(m=>`<div class="metric"><div class="v">${esc(typeof m.value==="number"?m.value.toLocaleString():m.value)}${esc(m.unit)}</div><div class="l">${esc(m.label)}</div></div>`).join("")}</div>`;
+  const id=box.id;
+  h+=`<div class="charts">${res.charts.map((c,i)=>`<div class="chartbox"><h4>${esc(c.title)}</h4><div class="cv" style="height:${c.kind==="hbar"?Math.max(260,c.labels.length*24):300}px"><canvas id="${id}-c${i}"></canvas></div></div>`).join("")}</div>`;
+  if(res.tables.length)h+=`<details ${tablesOpen?"open":""}><summary>詳細表格（${res.tables.length}）</summary>`+res.tables.map(t=>`<div class="tbl"><h4>${esc(t.name)}</h4><table><tr>${t.columns.map(c=>`<th>${esc(c)}</th>`).join("")}</tr>
+    ${t.rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</table></div>`).join("")+`</details>`;
+  if(!hideNotes&&(res.notes||[]).length)h+=`<details><summary>job 輸出的說明（${res.notes.length}）</summary>${res.notes.map(n=>`<div class="notes">${esc(n)}</div>`).join("")}</details>`;
+  box.innerHTML=h;box.classList.remove("loading");
+  res.charts.forEach((c,i)=>{const names=Object.keys(c.series),pie=c.kind==="pie";
+    chart(document.getElementById(`${id}-c${i}`),{type:pie?"doughnut":c.kind==="hbar"?"bar":c.kind,
+      data:{labels:c.labels,datasets:names.map((n,k)=>({label:n,data:c.series[n],backgroundColor:pie?pal:pal[k%pal.length],borderColor:pal[k%pal.length],
+        borderWidth:c.kind==="line"?2:0,pointRadius:c.kind==="line"?2:0,tension:.25,spanGaps:false}))},
+      options:{indexAxis:c.kind==="hbar"?"y":"x",plugins:{legend:{display:names.length>1||pie,labels:{color:css("--muted")}}},
+        scales:pie?undefined:{y:{ticks:{color:css("--muted"),autoSkip:c.kind!=="hbar"}}}}})});
+}
+const metric=(res,label)=>res.metrics.find(m=>m.label===label)?.value;
+const take=html=>`<div class="takeaway">${html}</div>`;
+
+fetch("data/showcase.json").then(r=>r.json()).then(D=>{
+  $("#when").textContent=D.generated;
+  /* ---- scaling ---- */
+  const S=D.scaling,steps=[...new Set(S.runs.map(r=>r.cores))].sort((a,b)=>a-b),pal=PAL();
+  const sec=(f,c)=>S.runs.find(r=>r.format===f&&r.cores===c)?.seconds??null;
+  const base=sec("csv",1),cmax=steps[steps.length-1];
+  const b=S.runs[0];
+  $("#scaling-size").textContent=`×30 = ${fmt(b.rows,0)} 筆 · CSV ${S.size.csv} GB / Parquet ${S.size.parquet} GB`;
+  chart($("#sc1"),{type:"bar",data:{labels:steps.map(c=>c+" 核"),datasets:["csv","parquet"].map((f,i)=>({label:f.toUpperCase(),data:steps.map(c=>sec(f,c)),backgroundColor:pal[i]}))},
+    options:{scales:{y:{beginAtZero:true,title:{display:true,text:"秒",color:css("--muted")}}}}});
+  chart($("#sc2"),{type:"line",data:{labels:steps.map(c=>c+" 核"),datasets:[
+    ...["csv","parquet"].map((f,i)=>({label:`${f.toUpperCase()} 實際`,data:steps.map(c=>sec(f,c)&&base/sec(f,c)),borderColor:pal[i],backgroundColor:pal[i],tension:.2})),
+    {label:"理想（線性）",data:steps,borderColor:pal[2],borderDash:[6,4],pointRadius:0}]},options:{scales:{y:{beginAtZero:true}}}});
+  const pd=S.pandas;
+  $("#scaling-table").innerHTML=`<table><tr><th>引擎</th><th>格式</th>${steps.map(c=>`<th>${c} 核</th>`).join("")}<th>單機 pandas（1 核）</th></tr>`+
+    ["csv","parquet"].map(f=>`<tr><td>Spark</td><td>${f.toUpperCase()}</td>${steps.map(c=>`<td>${fmt(sec(f,c))} s</td>`).join("")}<td>${pd[f]?`${fmt(pd[f].est_seconds,0)} s${pd[f].scale>1.01?"（推估）":""}，記憶體峰值 ${pd[f].peak_gb} GB${pd[f].scale>1.01?`（載入 ${Math.round(100/pd[f].scale)}%）`:""}`:"—"}</td></tr>`).join("")+`</table>`;
+  $("#scaling-take").innerHTML=take(`<b>Parquet 比 CSV 快 ×${fmt(sec("csv",cmax)/sec("parquet",cmax))}（${cmax} 核）</b>：欄式格式只讀用到的欄、型別已經存好，檔案也從 ${S.size.csv} GB 縮到 ${S.size.parquet} GB。
+    <b>CSV 從 1 核到 ${cmax} 核快了 ×${fmt(base/sec("csv",cmax))}</b>，不是線性：GB10 的 20 核是 10 個效能核 + 10 個節能核，主機上也還有其他服務；Parquet 在 8 核後幾乎不再變快，剩下的主要是排程和 JVM 暖機的固定成本。`);
+  /* ---- gpu ---- */
+  const G=D.gpu,bn=G.bench;
+  $("#gpu-take").innerHTML=take(bn.formats.map((f,i)=>`<b>${f.toUpperCase()}：CPU ${bn.cpu[i]} s → GPU ${bn.gpu[i]} s（×${fmt(bn.cpu[i]/bn.gpu[i])}）</b>，GPU 使用率峰值 ${bn.peaks[i]}%`).join("；")+
+    `。結果和 CPU 逐列比對${bn.mismatch.length?`<b>有 ${bn.mismatch.length} 處不同</b>`:"完全一致"}；最終計畫裡有 ${bn.ops.length} 種 Gpu 運算子。CSV 加速比 Parquet 大，因為解析文字正好是 GPU 擅長、CPU 吃力的工作。`);
+  renderReport($("#gpu-out"),G,{hideNotes:false});
+  /* ---- watermark ---- */
+  const W=D.watermark,wt=W.tables.find(t=>t.name.startsWith("各 watermark"));
+  const ci=wt.columns.indexOf("完整度 %"),li=wt.columns.indexOf("平均結果延遲 s"),si=wt.columns.indexOf("state 最多列數");
+  $("#wm-take").innerHTML=take(`<b>watermark 越長，收得越完整，但結果越晚出來、state 越大</b>：`+wt.rows.map(r=>`${esc(r[0])} → 完整度 ${r[ci]}%、平均延遲 ${r[li]} s、state ${r[si]} 列`).join("；")+
+    `。另外發現 Spark 回報的 <code>numRowsDroppedByWatermark</code> 是部分聚合後的列數，遠小於實際少算的事件。`);
+  renderReport($("#wm-out"),W,{tablesOpen:true});
+  /* ---- delta ---- */
+  const X=D.delta;
+  $("#delta-take").innerHTML=take(X.takeaway);
+  renderReport($("#delta-out"),X,{tablesOpen:false});
+  /* ---- kpis ---- */
+  $("#kpis").innerHTML=[[fmt(b.rows/1e6,1)+" M","筆資料（×30，"+S.size.csv+" GB CSV）"],
+    ["×"+fmt(sec("csv",cmax)/sec("parquet",cmax)),"Parquet 對 CSV（"+cmax+" 核）"],
+    ["×"+fmt(bn.cpu[bn.formats.indexOf("csv")]/bn.gpu[bn.formats.indexOf("csv")]),"GPU 對 CPU（CSV，RAPIDS）"],
+    [D.counts.jobs,"個可從瀏覽器執行的練習"]].map(([v,l])=>`<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+}).catch(e=>{document.querySelectorAll(".loading").forEach(x=>x.textContent="資料載入失敗："+e)});
+</script>
+</body>
+</html>

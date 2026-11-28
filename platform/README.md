@@ -282,6 +282,7 @@ spark-worker 容器**沒有**掛 GPU，一般的 cluster job 還是純 CPU。
 | Watermark：最後幾個視窗一直沒有輸出 | append 模式要等 watermark 超過視窗結束時間才輸出，而 watermark 只會被新事件推進。資料停了，最後的視窗就卡住。實驗最後送一筆未來 1 小時的事件把 watermark 推過去（它自己的視窗不列入比較）。 |
 | Delta：VACUUM 之後 `versionAsOf 0` 的 `count()` 還是成功，以為舊版本還在 | Delta 用 log 裡每個檔的 `numRecords` 直接回答 `count()`，不開資料檔。真的讀資料（例如 `sum(length(device_id))`）才會出現 `FAILED_READ_FILE.FILE_NOT_EXIST`。驗證資料還在不在，不能只用 count。 |
 | Python UDF 裡的模組 | executor 和 driver 用同一個映像檔，`/opt/lab/jobs` 在 PYTHONPATH 裡；`project_etl` 另外用 `addPyFile` 示範原本的 `--py-files` 用法。 |
+| GPU 版 CSV 的時間全部變成 null（每小時流量只剩一列 null），但沒有任何錯誤或 fallback 訊息 | RAPIDS 的 GPU CSV reader 不支援 `+08:00` 這種時區位移，遇到時**直接回傳 null，不會退回 CPU**；原課程資料是 UTC（`...000Z`）所以沒事，2026-11-28 用模擬資料（當時寫成 `+08:00`）跑 GPU 才發現。是 GPU job 的「CPU / GPU 答案逐筆比對」抓到的。修法：`tools/prepare_data.py` 改寫成 UTC `Z`（同一個時間點，CPU 結果不變）。教訓：GPU 結果一定要和 CPU 比對，`Gpu*` 運算子和使用率只能證明 GPU 有在算，不能證明算對。 |
 
 ## 8. 實測數據（2026-11-14，×30 = 3,830 萬筆）
 

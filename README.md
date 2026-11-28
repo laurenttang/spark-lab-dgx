@@ -5,6 +5,8 @@ on **Spark 4.1.2 + Kafka 4.3 (KRaft)** and running entirely in Docker on an **NV
 (GB10 Grace-Blackwell, aarch64). Every exercise runs from a web console on the LAN — no terminal needed —
 and a "Power of Spark" track measures scaling, file formats, and GPU acceleration on tens of millions of rows.
 
+**Live demo (results, 2-minute walkthrough video, engineering notes):** https://laurenttang.github.io/spark-lab-dgx/
+
 ![Spark Lab web console: exercises on the left, recent runs on the right, live cluster status at the top](docs/img/portal.png)
 
 ```mermaid

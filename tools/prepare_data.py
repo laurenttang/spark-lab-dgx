@@ -321,8 +321,10 @@ def ec_web_logs():
         df.loc[m, "lon"] = lo + rng.normal(0, .05, m.sum())
     df.loc[rng.random(len(df)) < .036, "city_en"] = None              # geolocation often has no city
     df.loc[rng.random(len(df)) < .21, "city_ch"] = None
-    local = pd.to_datetime(df.ts, unit="s")
-    df["timestamp"] = local.dt.strftime("%Y-%m-%dT%H:%M:%S.000+08:00")
+    # df.ts is Taipei wall-clock seconds; write UTC with "Z" like the course data. RAPIDS' GPU CSV
+    # reader does not support "+08:00" offsets and returns null instead of falling back to the CPU.
+    utc = pd.to_datetime(df.ts, unit="s") - pd.Timedelta(hours=8)
+    df["timestamp"] = utc.dt.strftime("%Y-%m-%dT%H:%M:%S.000Z")
     cols = ["device_id", "timestamp", "member_id", "product_category_id", "ip", "lat", "lon", "country_en",
             "country_ch", "city_en", "city_ch", "device_type", "connection_type", "age_group", "gender"]
     df = df[cols].sample(frac=1, random_state=7).reset_index(drop=True)

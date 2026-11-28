@@ -17,6 +17,10 @@ from lab_common import COURSE, WORK, Report, get_spark, arg
 if __name__ == "__main__":
     factor = arg("factor", 30, int)
     spark = get_spark(f"power amplify x{factor}")
+    # write timestamps as UTC "...Z" (Spark formats them in the session time zone). The containers run in
+    # Asia/Taipei, which would give "+08:00", and RAPIDS' GPU CSV reader returns null for offsets like that
+    # instead of falling back to the CPU (README §7). Same instants, so CPU results do not change.
+    spark.conf.set("spark.sql.session.timeZone", "UTC")
     rep = Report(f"資料放大 ×{factor}")
     out = f"{WORK}/bigdata/weblogs_x{factor}"
 
